@@ -131,7 +131,7 @@ def handle(im):
     d.text((W / 2, 1305), "@tutorich", font=f, fill=WHITE, stroke_width=3, stroke_fill=BLACK, anchor="mm")
 
 def save(im, fname, more=True):
-    handle(im)
+    # watermark removed at user request
     if more:
         swipe(im)
     im.save(f"{OUT}/{fname}")
