@@ -23,14 +23,16 @@ st = spec.get("style", {})
 W, H = st.get("size", [1080, 1350])
 BLUR = st.get("blur", 13)
 FONT = P(st["font"]) if "font" in st else os.path.join(ASSETS, "LuckiestGuy.ttf")
-ACCENT = tuple(st.get("accent", [216, 29, 46]))
+if "accent" not in st:
+    sys.exit("style.accent is required: sample the app's own brand colour (scripts/app_colors.py) - there is no default")
+ACCENT = tuple(st["accent"])
 TITLE = st.get("title_size", 92)
 CAP = st.get("caption_size", 41)
 CARD_H, CARD_TOP = st.get("card_height", 680), st.get("card_top", 285)
 HAND = st.get("click_size", 58)
 HAND_ANGLE = st.get("click_angle", 18)
 BLACK, WHITE = (0, 0, 0), (255, 255, 255)
-COLORS = {"white": WHITE, "black": BLACK, "accent": ACCENT, "red": ACCENT}
+COLORS = {"white": WHITE, "black": BLACK, "accent": ACCENT}
 col = lambda c: COLORS[c] if isinstance(c, str) else tuple(c)
 OUT = P(spec.get("out", "output"))
 os.makedirs(OUT, exist_ok=True)
