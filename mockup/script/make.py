@@ -38,21 +38,29 @@ def card(im, name, crop, height=680, top=285):
 
 def caption(im, text, y):
     d = ImageDraw.Draw(im)
-    text_runs(d, W / 2, y, [(text, RED)], 58, WHITE, 0.09)
+    text_runs(d, W / 2, y, [(text, RED)], 41, WHITE, 0.09)
 
-def hand(im, tip_xy, size=78):
+def hand(im, tip_xy, size=58, angle=18):
+    """Paste the click icon so its index fingertip sits on tip_xy, tilted by angle (CCW)."""
     h = Image.open(f"{SRC}/bahan/CLICK ICON.png").convert("RGBA")
-    bb = h.getbbox(); h = h.crop(bb)
-    h = h.resize((size, round(h.height * size / h.width)), Image.LANCZOS)
-    # fingertip ~ 33% across, ~22% down in cropped icon
-    im.paste(h, (round(tip_xy[0] - size * 0.40), round(tip_xy[1] - h.height * 0.25)), h)
+    tx, ty, R = 470, 222, 760          # fingertip in source icon; pad radius
+    canvas = Image.new("RGBA", (2 * R, 2 * R))
+    canvas.paste(h, (R - tx, R - ty), h)  # fingertip now at canvas centre
+    canvas = canvas.rotate(angle, resample=Image.BICUBIC)
+    canvas = canvas.crop(canvas.getbbox())
+    # recompute centre position after crop
+    bb = Image.new("RGBA", (2 * R, 2 * R)); bb.paste(h, (R - tx, R - ty), h)
+    l, t, _, _ = bb.rotate(angle, resample=Image.BICUBIC).getbbox()
+    sc = size / 600                     # 600 px = icon hand width in source
+    c = canvas.resize((round(canvas.width * sc), round(canvas.height * sc)), Image.LANCZOS)
+    im.paste(c, (round(tip_xy[0] - (R - l) * sc), round(tip_xy[1] - (R - t) * sc)), c)
 
 # 1 - cover
 im = bg(); d = ImageDraw.Draw(im)
 size = 128
 f = ImageFont.truetype(FONT, size)
 y = 520
-lh = text_runs(d, W / 2, y, [("CARA SEMAK", YEL)], size, BLACK, 0.10)
+lh = text_runs(d, W / 2, y, [("CARA SEMAK", WHITE)], size, BLACK, 0.10)
 text_runs(d, W / 2, y + size * 1.05, [("SARA", RED)], size, BLACK, 0.10)
 im.save(f"{OUT}/1_cover.png")
 
@@ -60,8 +68,8 @@ im.save(f"{OUT}/1_cover.png")
 im = bg()
 x, top, s, crop = card(im, "1796314713066.jpg", (0, 175, 1080, 1735))
 caption(im, "BUKA PORTAL SARA", top + 680 + 22)
-# fingertip on 'Semak Kelayakan' button (orig ~ (640,1595))
-hand(im, (x + (650 - crop[0]) * s, top + (1570 - crop[1]) * s))
+# fingertip at right end of 'Semak Kelayakan' button, clear of the label (orig ~ (930,1620))
+hand(im, (x + (930 - crop[0]) * s, top + (1620 - crop[1]) * s))
 im.save(f"{OUT}/2_buka_portal.png")
 
 # 3 - isi mykad
