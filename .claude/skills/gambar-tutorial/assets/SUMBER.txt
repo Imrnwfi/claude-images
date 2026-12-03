@@ -1,0 +1,2 @@
+LuckiestGuy.ttf: Luckiest Guy by Astigmatic, Apache License 2.0 (google/fonts apache/luckiestguy).
+click_icon.png: ikon klik daripada folder bahan pengguna.

@@ -1,0 +1,28 @@
+{
+  "out": "output",
+  "background": {"image": "bahan/1796314713003.png", "focus_x": 0.57},
+  "style": {"blur": 13, "accent": [216, 29, 46], "title_size": 92, "caption_size": 41},
+  "numbered": true,
+  "swipe": true,
+  "watermark": null,
+  "cover": {
+    "y": 600,
+    "lines": [[["CARA SEMAK", "white"]], [["SARA", "accent"]]],
+    "subtitle": "3 LANGKAH MUDAH",
+    "logo": {"image": "bahan/1796314713024.jpg", "crop": [280, 248, 790, 385], "bg": [238, 233, 214]}
+  },
+  "steps": [
+    {"name": "buka_portal", "image": "bahan/1796314713066.jpg", "crop": [0, 175, 1080, 1735],
+     "caption": "BUKA PORTAL SARA", "click": [930, 1620]},
+    {"name": "isi_mykad", "image": "bahan/1796314713041.jpg", "crop": [0, 225, 1080, 1595],
+     "caption": "ISI NO MYKAD", "highlight": [[34, 992, 1045, 1091]], "click": [760, 1500],
+     "type_text": [{"xy": [62, 1041], "text": "9001XXXXXXXX", "size": 44}]},
+    {"name": "lihat_baki", "image": "bahan/1796314713024.jpg", "crop": [0, 235, 1080, 1520],
+     "caption": "LIHAT BAKI", "highlight": [[45, 1297, 1032, 1487]]}
+  ],
+  "closing": {
+    "y": 545,
+    "lines": [[["SIMPAN &", "white"]], [["KONGSI!", "accent"]]],
+    "subtitle": "UNTUK RUJUKAN NANTI"
+  }
+}
