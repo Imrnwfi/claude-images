@@ -57,9 +57,9 @@ def hand(im, tip_xy, size=58, angle=18):
 
 # 1 - cover
 im = bg(); d = ImageDraw.Draw(im)
-size = 128
+size = 77  # 40% smaller than 128
 f = ImageFont.truetype(FONT, size)
-y = 520
+y = 575  # keep the block centred where it was
 lh = text_runs(d, W / 2, y, [("CARA SEMAK", WHITE)], size, BLACK, 0.10)
 text_runs(d, W / 2, y + size * 1.05, [("SARA", RED)], size, BLACK, 0.10)
 im.save(f"{OUT}/1_cover.png")
