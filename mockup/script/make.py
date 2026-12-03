@@ -27,9 +27,12 @@ def text_runs(d, cx, y, runs, size, stroke_rgb, stroke_ratio):
         x += d.textlength(t, font=f)
     return b - t0 + sw * 2
 
-def card(im, name, crop, height=680, top=285, radius=22):
+def card(im, name, crop, height=680, top=285, radius=22, edit=None):
     """Paste a screenshot as a rounded card with a soft drop shadow."""
-    sc = Image.open(f"{SRC}/bahan/{name}").convert("RGB").crop(crop)
+    sc = Image.open(f"{SRC}/bahan/{name}").convert("RGB")
+    if edit:
+        edit(sc)
+    sc = sc.crop(crop)
     w = round(sc.width * height / sc.height)
     sc = sc.resize((w, height), Image.LANCZOS)
     x = (W - w) // 2
@@ -84,42 +87,94 @@ def hand(im, tip_xy, size=58, angle=18):
     c = canvas.resize((round(canvas.width * sc), round(canvas.height * sc)), Image.LANCZOS)
     im.paste(c, (round(tip_xy[0] - (R - l) * sc), round(tip_xy[1] - (R - t) * sc)), c)
 
+UI_FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+
+def fill_mykad(sc):
+    """Type a masked sample MyKad number into the empty input field."""
+    d = ImageDraw.Draw(sc)
+    f = ImageFont.truetype(UI_FONT, 44)
+    d.text((62, 1041), "9001XXXXXXXX", font=f, fill=(40, 40, 40), anchor="lm")
+
+def sara_logo(width=430):
+    """SARA logo from the portal screenshot, beige background turned white, on a rounded white badge."""
+    import numpy as np
+    a = np.asarray(Image.open(f"{SRC}/bahan/1796314713024.jpg").convert("RGB").crop((280, 248, 790, 385))).astype(float)
+    beige = np.array([238, 233, 214], float)
+    alpha = np.clip((np.linalg.norm(a - beige, axis=2) - 12) / 50, 0, 1)[..., None]
+    a = 255 * (1 - alpha) + a * alpha
+    logo = Image.fromarray(a.astype("uint8"))
+    logo = logo.resize((width, round(logo.height * width / logo.width)), Image.LANCZOS)
+    pad = 22
+    badge = Image.new("RGBA", (logo.width + 2 * pad, logo.height + 2 * pad), (0, 0, 0, 0))
+    ImageDraw.Draw(badge).rounded_rectangle((0, 0, badge.width - 1, badge.height - 1), 26, fill=(255, 255, 255, 255))
+    badge.paste(logo, (pad, pad))
+    return badge
+
+def swipe(im):
+    """'SWIPE' + arrow, bottom-right."""
+    d = ImageDraw.Draw(im)
+    size, sw = 34, 4
+    f = ImageFont.truetype(FONT, size)
+    x1, y = W - 60, 1258
+    # arrow: shaft + head, white with black outline
+    ax0, ax1, ay = x1 - 52, x1, y
+    pts = [(ax0, ay - 7), (ax1 - 20, ay - 7), (ax1 - 20, ay - 19), (ax1, ay),
+           (ax1 - 20, ay + 19), (ax1 - 20, ay + 7), (ax0, ay + 7)]
+    d.polygon(pts, fill=WHITE, outline=BLACK, width=sw)
+    tw = d.textlength("SWIPE", font=f)
+    d.text((ax0 - 14 - tw, ay), "SWIPE", font=f, fill=WHITE, stroke_width=sw, stroke_fill=BLACK, anchor="lm")
+
+def handle(im):
+    """@tutorich watermark, bottom centre (sans font: Luckiest Guy has no lowercase)."""
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28)
+    d.text((W / 2, 1305), "@tutorich", font=f, fill=WHITE, stroke_width=3, stroke_fill=BLACK, anchor="mm")
+
+def save(im, fname, more=True):
+    handle(im)
+    if more:
+        swipe(im)
+    im.save(f"{OUT}/{fname}")
+
 TITLE = 92  # 77 + 20%
 
-def title_slide(fname, line1, line2, sub, y=545):
+def title_slide(fname, line1, line2, sub, y=545, logo=False, more=True):
     im = bg(); d = ImageDraw.Draw(im)
+    if logo:
+        b = sara_logo()
+        im.paste(b, ((W - b.width) // 2, y - b.height - 40), b)
     text_runs(d, W / 2, y, line1, TITLE, BLACK, 0.10)
     text_runs(d, W / 2, y + TITLE * 1.05, line2, TITLE, BLACK, 0.10)
     text_runs(d, W / 2, y + TITLE * 2.25, [(sub, WHITE)], 40, BLACK, 0.10)
-    im.save(f"{OUT}/{fname}")
+    save(im, fname, more)
 
 # 1 - cover
-title_slide("1_cover.png", [("CARA SEMAK", WHITE)], [("SARA", RED)], "3 LANGKAH MUDAH")
+title_slide("1_cover.png", [("CARA SEMAK", WHITE)], [("SARA", RED)], "3 LANGKAH MUDAH", y=600, logo=True)
 
 # 2 - buka portal
 im = bg()
 c = card(im, "1796314713066.jpg", (0, 175, 1080, 1735))
 caption(im, 1, "BUKA PORTAL SARA", 285 + 680 + 26)
 hand(im, to_card(c, 930, 1620))      # right end of 'Semak Kelayakan', clear of the label
-im.save(f"{OUT}/2_buka_portal.png")
+save(im, "2_buka_portal.png")
 
 # 3 - isi mykad
 im = bg()
-c = card(im, "1796314713041.jpg", (0, 225, 1080, 1595))
+c = card(im, "1796314713041.jpg", (0, 225, 1080, 1595), edit=fill_mykad)
 highlight(im, c, (34, 992, 1045, 1091))   # MyKad input field
 caption(im, 2, "ISI NO MYKAD", 285 + 680 + 26)
 hand(im, to_card(c, 760, 1500))      # just right of 'Semakan Status' button
-im.save(f"{OUT}/3_isi_mykad.png")
+save(im, "3_isi_mykad.png")
 
 # 4 - lihat baki
 im = bg()
 c = card(im, "1796314713024.jpg", (0, 235, 1080, 1520))
 highlight(im, c, (45, 1297, 1032, 1487))  # 'Baki Terkumpul' row
 caption(im, 3, "LIHAT BAKI", 285 + 680 + 26)
-im.save(f"{OUT}/4_lihat_baki.png")
+save(im, "4_lihat_baki.png")
 
 # 5 - closing
-title_slide("5_simpan_kongsi.png", [("SIMPAN &", WHITE)], [("KONGSI!", RED)], "UNTUK RUJUKAN NANTI")
+title_slide("5_simpan_kongsi.png", [("SIMPAN &", WHITE)], [("KONGSI!", RED)], "UNTUK RUJUKAN NANTI", more=False)
 
 # contact sheet
 tiles = [Image.open(f"{OUT}/{n}") for n in sorted(os.listdir(OUT)) if n[0].isdigit()]
