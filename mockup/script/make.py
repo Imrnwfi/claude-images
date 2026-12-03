@@ -5,7 +5,6 @@ SRC, OUT, FONT = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
 W, H = 1080, 1350
 RED = (216, 29, 46)
-YEL = (255, 201, 31)
 BLACK, WHITE = (0, 0, 0), (255, 255, 255)
 
 def bg():
@@ -28,17 +27,47 @@ def text_runs(d, cx, y, runs, size, stroke_rgb, stroke_ratio):
         x += d.textlength(t, font=f)
     return b - t0 + sw * 2
 
-def card(im, name, crop, height=680, top=285):
+def card(im, name, crop, height=680, top=285, radius=22):
+    """Paste a screenshot as a rounded card with a soft drop shadow."""
     sc = Image.open(f"{SRC}/bahan/{name}").convert("RGB").crop(crop)
     w = round(sc.width * height / sc.height)
     sc = sc.resize((w, height), Image.LANCZOS)
     x = (W - w) // 2
-    im.paste(sc, (x, top))
+    mask = Image.new("L", sc.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, height - 1), radius, fill=255)
+    sh = Image.new("L", im.size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle((x, top + 14, x + w, top + height + 14), radius, fill=150)
+    sh = sh.filter(ImageFilter.GaussianBlur(18))
+    im.paste(Image.new("RGB", im.size, (0, 0, 0)), (0, 0), sh)
+    im.paste(sc, (x, top), mask)
     return x, top, w / (crop[2] - crop[0]), crop
 
-def caption(im, text, y):
+def to_card(c, ox, oy):
+    """Map a point in the source screenshot to slide coordinates."""
+    x, top, s, crop = c
+    return x + (ox - crop[0]) * s, top + (oy - crop[1]) * s
+
+def highlight(im, c, box, pad=8, width=6):
     d = ImageDraw.Draw(im)
-    text_runs(d, W / 2, y, [(text, RED)], 41, WHITE, 0.09)
+    x0, y0 = to_card(c, box[0], box[1]); x1, y1 = to_card(c, box[2], box[3])
+    d.rounded_rectangle((x0 - pad, y0 - pad, x1 + pad, y1 + pad), 12, outline=RED, width=width)
+
+CAP = 41
+def caption(im, num, text, y):
+    """Numbered step badge followed by the caption, centred as one group."""
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(FONT, CAP)
+    sw = round(CAP * 0.09)
+    l, t, r, b = d.textbbox((0, 0), text, font=f)
+    dia, gap = 58, 14
+    total = dia + gap + (r - l)
+    x0 = (W - total) / 2
+    cy = y + (t + b) / 2
+    d.ellipse((x0, cy - dia / 2, x0 + dia, cy + dia / 2), fill=RED, outline=WHITE, width=5)
+    fn = ImageFont.truetype(FONT, 36)
+    nl, nt, nr, nb = d.textbbox((0, 0), str(num), font=fn)
+    d.text((x0 + dia / 2 - (nl + nr) / 2, cy - (nt + nb) / 2 + 2), str(num), font=fn, fill=WHITE)
+    d.text((x0 + dia + gap - l, y), text, font=f, fill=RED, stroke_width=sw, stroke_fill=WHITE)
 
 def hand(im, tip_xy, size=58, angle=18):
     """Paste the click icon so its index fingertip sits on tip_xy, tilted by angle (CCW)."""
@@ -55,38 +84,47 @@ def hand(im, tip_xy, size=58, angle=18):
     c = canvas.resize((round(canvas.width * sc), round(canvas.height * sc)), Image.LANCZOS)
     im.paste(c, (round(tip_xy[0] - (R - l) * sc), round(tip_xy[1] - (R - t) * sc)), c)
 
+TITLE = 92  # 77 + 20%
+
+def title_slide(fname, line1, line2, sub, y=545):
+    im = bg(); d = ImageDraw.Draw(im)
+    text_runs(d, W / 2, y, line1, TITLE, BLACK, 0.10)
+    text_runs(d, W / 2, y + TITLE * 1.05, line2, TITLE, BLACK, 0.10)
+    text_runs(d, W / 2, y + TITLE * 2.25, [(sub, WHITE)], 40, BLACK, 0.10)
+    im.save(f"{OUT}/{fname}")
+
 # 1 - cover
-im = bg(); d = ImageDraw.Draw(im)
-size = 77  # 40% smaller than 128
-f = ImageFont.truetype(FONT, size)
-y = 575  # keep the block centred where it was
-lh = text_runs(d, W / 2, y, [("CARA SEMAK", WHITE)], size, BLACK, 0.10)
-text_runs(d, W / 2, y + size * 1.05, [("SARA", RED)], size, BLACK, 0.10)
-im.save(f"{OUT}/1_cover.png")
+title_slide("1_cover.png", [("CARA SEMAK", WHITE)], [("SARA", RED)], "3 LANGKAH MUDAH")
 
 # 2 - buka portal
 im = bg()
-x, top, s, crop = card(im, "1796314713066.jpg", (0, 175, 1080, 1735))
-caption(im, "BUKA PORTAL SARA", top + 680 + 22)
-# fingertip at right end of 'Semak Kelayakan' button, clear of the label (orig ~ (930,1620))
-hand(im, (x + (930 - crop[0]) * s, top + (1620 - crop[1]) * s))
+c = card(im, "1796314713066.jpg", (0, 175, 1080, 1735))
+caption(im, 1, "BUKA PORTAL SARA", 285 + 680 + 26)
+hand(im, to_card(c, 930, 1620))      # right end of 'Semak Kelayakan', clear of the label
 im.save(f"{OUT}/2_buka_portal.png")
 
 # 3 - isi mykad
 im = bg()
-x, top, s, crop = card(im, "1796314713041.jpg", (0, 225, 1080, 1595))
-caption(im, "ISI NO MYKAD", top + 680 + 22)
+c = card(im, "1796314713041.jpg", (0, 225, 1080, 1595))
+highlight(im, c, (34, 992, 1045, 1091))   # MyKad input field
+caption(im, 2, "ISI NO MYKAD", 285 + 680 + 26)
+hand(im, to_card(c, 760, 1500))      # just right of 'Semakan Status' button
 im.save(f"{OUT}/3_isi_mykad.png")
 
 # 4 - lihat baki
 im = bg()
-x, top, s, crop = card(im, "1796314713024.jpg", (0, 235, 1080, 1520))
-caption(im, "LIHAT BAKI", top + 680 + 22)
+c = card(im, "1796314713024.jpg", (0, 235, 1080, 1520))
+highlight(im, c, (45, 1297, 1032, 1487))  # 'Baki Terkumpul' row
+caption(im, 3, "LIHAT BAKI", 285 + 680 + 26)
 im.save(f"{OUT}/4_lihat_baki.png")
+
+# 5 - closing
+title_slide("5_simpan_kongsi.png", [("SIMPAN &", WHITE)], [("KONGSI!", RED)], "UNTUK RUJUKAN NANTI")
 
 # contact sheet
 tiles = [Image.open(f"{OUT}/{n}") for n in sorted(os.listdir(OUT)) if n[0].isdigit()]
-sheet = Image.new("RGB", (W // 2 * 4 + 50, H // 2 + 20), (30, 30, 30))
+n = len(tiles)
+sheet = Image.new("RGB", (W // 2 * n + 10 * (n + 1), H // 2 + 20), (30, 30, 30))
 for i, t in enumerate(tiles):
     sheet.paste(t.resize((W // 2, H // 2)), (10 + i * (W // 2 + 10), 10))
 sheet.save(f"{OUT}/mockup_semua.png")
